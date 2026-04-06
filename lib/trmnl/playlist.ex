@@ -9,7 +9,8 @@ defmodule Trmnl.Playlist do
   def screens(_device) do
     # The device argument could be used to customize the playlist
     [
-      Trmnl.Screens.HelloWorld
+      Trmnl.Screens.HelloWorld,
+      Trmnl.Screens.GithubPrs
     ]
   end
 

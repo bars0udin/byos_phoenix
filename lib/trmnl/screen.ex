@@ -26,13 +26,18 @@ defmodule Trmnl.Screen do
   def regenerate(device) do
     # --- Render the screen ---
     Logger.debug("Generating screen for device #{device.id}...")
-    screen_path = render_current_bmp(device)
 
-    # --- Update the device ---
-    Inventory.update_device(device, %{
-      latest_screen: screen_path,
-      screen_generated_at: DateTime.utc_now()
-    })
+    case render_current_bmp(device) do
+      {:ok, screen_path} ->
+        Inventory.update_device(device, %{
+          latest_screen: screen_path,
+          screen_generated_at: DateTime.utc_now()
+        })
+
+      {:error, reason} ->
+        Logger.warning("Failed to generate screen for device #{device.id}: #{reason}")
+        {:error, reason}
+    end
   end
 
   # Hits the /screens/:api_key endpoint to get the current screen, then converts it to a BMP
@@ -46,37 +51,43 @@ defmodule Trmnl.Screen do
 
     File.mkdir_p!(static_dir)
 
-    # --- Generate screenshot ---
-    System.cmd("puppeteer-img", [
-      "--width",
-      to_string(@width),
-      "--height",
-      to_string(@height),
-      "--path",
-      screenshot_path,
-      current_screen_url
-    ])
+    try do
+      # --- Generate screenshot ---
+      System.cmd("puppeteer-img", [
+        "--width",
+        to_string(@width),
+        "--height",
+        to_string(@height),
+        "--path",
+        screenshot_path,
+        current_screen_url
+      ])
 
-    # --- Convert screenshot to BMP ---
-    System.cmd("magick", [
-      screenshot_path,
-      "-resize",
-      "#{@width}x#{@height}",
-      "-dither",
-      "FloydSteinberg",
-      "-remap",
-      "pattern:gray50",
-      "-depth",
-      "#{@color_depth}",
-      "-strip",
-      "-monochrome",
-      "bmp3:#{static_path}"
-    ])
+      # --- Convert screenshot to BMP ---
+      System.cmd("magick", [
+        screenshot_path,
+        "-resize",
+        "#{@width}x#{@height}",
+        "-dither",
+        "FloydSteinberg",
+        "-remap",
+        "pattern:gray50",
+        "-depth",
+        "#{@color_depth}",
+        "-strip",
+        "-monochrome",
+        "bmp3:#{static_path}"
+      ])
 
-    # --- Remove temporary files ---
-    File.rm!(screenshot_path)
+      # --- Remove temporary files ---
+      File.rm!(screenshot_path)
 
-    # --- Return the path to the generated BMP ---
-    "/generated/#{basename}.bmp"
+      # --- Return the path to the generated BMP ---
+      {:ok, "/generated/#{basename}.bmp"}
+    rescue
+      e ->
+        File.rm(screenshot_path)
+        {:error, Exception.message(e)}
+    end
   end
 end

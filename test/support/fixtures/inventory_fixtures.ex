@@ -12,7 +12,16 @@ defmodule Trmnl.InventoryFixtures do
   @doc """
   Generate a unique device mac_address.
   """
-  def unique_device_mac_address, do: "some mac_address#{System.unique_integer([:positive])}"
+  def unique_device_mac_address do
+    n = System.unique_integer([:positive])
+    # Generate a valid MAC address in AA:BB:CC:DD:EE:FF format
+    :io_lib.format("02:00:00:~2.16.0B:~2.16.0B:~2.16.0B", [
+      rem(n, 256),
+      rem(div(n, 256), 256),
+      rem(div(n, 65536), 256)
+    ])
+    |> IO.iodata_to_binary()
+  end
 
   @doc """
   Generate a device.
