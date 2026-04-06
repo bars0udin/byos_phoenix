@@ -41,3 +41,7 @@ npm-debug.log
 *.db-*
 
 .DS_Store
+# UdinCode planning artifacts
+.artifacts/*
+!.artifacts/adr-*.md
+.claude/
