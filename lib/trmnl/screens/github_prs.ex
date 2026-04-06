@@ -4,6 +4,7 @@ defmodule Trmnl.Screens.GithubPrs do
   use Phoenix.Component
 
   @assignee "bars0udin"
+  @fetch_timeout_ms 10_000
 
   def render(assigns) do
     prs = fetch_prs()
@@ -11,10 +12,18 @@ defmodule Trmnl.Screens.GithubPrs do
     assigns =
       assigns
       |> Map.put(:count, length(prs))
-      |> Map.put(:prs, Enum.map(prs, fn pr ->
-        created_at = pr["createdAt"] |> DateTime.from_iso8601() |> elem(1)
-        Map.put(pr, "ago", time_ago(created_at))
-      end))
+      |> Map.put(
+        :prs,
+        Enum.map(prs, fn pr ->
+          ago =
+            case DateTime.from_iso8601(pr["createdAt"] || "") do
+              {:ok, created_at, _offset} -> time_ago(created_at)
+              {:error, _} -> "unknown"
+            end
+
+          Map.put(pr, "ago", ago)
+        end)
+      )
 
     ~H"""
     <div class="w-full h-full p-6 flex flex-col">
@@ -49,15 +58,26 @@ defmodule Trmnl.Screens.GithubPrs do
     """
   end
 
-  def fetch_prs(runner \\ &System.cmd/2) do
+  def fetch_prs(runner \\ &default_runner/2) do
     case runner.("gh", [
-           "pr", "list",
+           "pr",
+           "list",
            "--assignee=#{@assignee}",
            "--state=open",
-           "--json", "number,title,url,createdAt"
+           "--json",
+           "number,title,url,createdAt"
          ]) do
       {json, 0} -> parse_prs(json)
       _ -> []
+    end
+  end
+
+  defp default_runner(cmd, args) do
+    task = Task.async(fn -> System.cmd(cmd, args, stderr_to_stdout: true) end)
+
+    case Task.yield(task, @fetch_timeout_ms) || Task.shutdown(task) do
+      {:ok, result} -> result
+      nil -> {"timeout", 1}
     end
   end
 
@@ -72,6 +92,9 @@ defmodule Trmnl.Screens.GithubPrs do
     diff = DateTime.diff(DateTime.utc_now(), datetime, :second)
 
     cond do
+      diff < 0 ->
+        "just now"
+
       diff < 60 ->
         "#{diff} seconds ago"
 

@@ -70,11 +70,18 @@ defmodule Trmnl.Screens.GithubPrsTest do
       sixty_days_ago = DateTime.add(now, -60 * 86400, :second)
       assert GithubPrs.time_ago(sixty_days_ago) == "2 months ago"
     end
+
+    test "returns 'just now' for future datetimes" do
+      future = DateTime.add(DateTime.utc_now(), 60, :second)
+      assert GithubPrs.time_ago(future) == "just now"
+    end
   end
 
   describe "fetch_prs/1" do
     test "returns parsed PRs on successful CLI call" do
-      json = ~s([{"number":1,"title":"Test PR","url":"https://example.com","createdAt":"2026-04-06T00:00:00Z"}])
+      json =
+        ~s([{"number":1,"title":"Test PR","url":"https://example.com","createdAt":"2026-04-06T00:00:00Z"}])
+
       runner = fn _cmd, _args -> {json, 0} end
 
       prs = GithubPrs.fetch_prs(runner)
