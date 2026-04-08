@@ -13,7 +13,7 @@ config :trmnl,
 
 # Configures the endpoint
 config :trmnl, TrmnlWeb.Endpoint,
-  url: [host: "localhost"],
+  url: [host: System.get_env("PHX_HOST") || "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
     formats: [html: TrmnlWeb.ErrorHTML, json: TrmnlWeb.ErrorJSON],

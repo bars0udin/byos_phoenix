@@ -28,7 +28,7 @@ defmodule TrmnlWeb.APIController do
   end
 
   # POST /api/log
-  def log(conn, %{"log" => log}) do
+  def log(conn, %{"logs" => log}) do
     Logger.debug("/api/log: #{inspect(log)}")
     send_resp(conn, 200, "")
   end
@@ -41,7 +41,7 @@ defmodule TrmnlWeb.APIController do
 
     %{
       status: 0,
-      image_url: TrmnlWeb.Endpoint.url() <> device.latest_screen,
+      image_url: System.get_env("TRMNL_URL") <> device.latest_screen,
       filename: filename,
       refresh_rate: device.refresh_interval,
       reset_firmware: false,
